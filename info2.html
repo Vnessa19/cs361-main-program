@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FabricSense – Fabric Detail</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="info-page">
+  <nav class="navbar">
+    <a href="home.html" class="btn btn-home">← Home</a>
+    <span class="nav-logo">Fabric Sense</span>
+  </nav>
+
+  <main class="info-main">
+    <div class="info-header" id="fabric-header">
+      <h2 id="fabric-name">Cotton</h2>
+    </div>
+
+    <div class="detail-card">
+      <section class="detail-section">
+        <h3 class="detail-label">What is it?</h3>
+        <p id="detail-what" class="detail-text">
+          Cotton is a natural, soft fiber that grows around the seeds of cotton plants. It is one of the world's most widely used textiles and has been cultivated for thousands of years.
+        </p>
+      </section>
+
+      <div class="detail-grid">
+        <section class="detail-section">
+          <h3 class="detail-label">✅ Advantages</h3>
+          <ul id="detail-pros" class="detail-list">
+            <li>Breathable and comfortable against skin</li>
+            <li>Hypoallergenic — great for sensitive skin</li>
+            <li>Absorbent — wicks moisture away</li>
+            <li>Easy to wash and care for</li>
+          </ul>
+        </section>
+
+        <section class="detail-section">
+          <h3 class="detail-label">❌ Disadvantages</h3>
+          <ul id="detail-cons" class="detail-list">
+            <li>Wrinkles easily</li>
+            <li>Shrinks in high heat</li>
+            <li>Dries slowly compared to synthetics</li>
+            <li>Can fade over time</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="detail-section">
+        <h3 class="detail-label">🌍 Environmental Impact</h3>
+        <p id="detail-env" class="detail-text">
+          Conventional cotton farming uses large amounts of water and pesticides. However, organic cotton options exist that significantly reduce chemical use. Cotton is biodegradable, making it more eco-friendly at end-of-life compared to synthetic fabrics.
+        </p>
+      </section>
+
+      <div class="detail-actions">
+        <button class="btn btn-back" onclick="history.back()">← Back</button>
+        <a href="home.html" class="btn btn-home-alt">Search another fabric</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Read fabric name from URL and update the title
+    const params = new URLSearchParams(window.location.search);
+    const fabric = params.get('fabric');
+    if (fabric) {
+      document.getElementById('fabric-name').textContent = fabric;
+      document.title = 'FabricSense – ' + fabric;
+    }
+  </script>
+</body>
+</html>
