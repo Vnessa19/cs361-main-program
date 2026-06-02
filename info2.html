@@ -9,66 +9,120 @@
 <body class="info-page">
   <nav class="navbar">
     <a href="home.html" class="btn btn-home">← Home</a>
-    <span class="nav-logo">Fabric Sense</span>
+    <span class="nav-logo">FabricSense</span>
   </nav>
 
   <main class="info-main">
     <div class="info-header" id="fabric-header">
-      <h2 id="fabric-name">Cotton</h2>
+      <h2 id="fabric-name"></h2>
     </div>
 
     <div class="detail-card">
-      <section class="detail-section">
-        <h3 class="detail-label">What is it?</h3>
-        <p id="detail-what" class="detail-text">
-          Cotton is a natural, soft fiber that grows around the seeds of cotton plants. It is one of the world's most widely used textiles and has been cultivated for thousands of years.
-        </p>
-      </section>
-
-      <div class="detail-grid">
-        <section class="detail-section">
-          <h3 class="detail-label">✅ Advantages</h3>
-          <ul id="detail-pros" class="detail-list">
-            <li>Breathable and comfortable against skin</li>
-            <li>Hypoallergenic — great for sensitive skin</li>
-            <li>Absorbent — wicks moisture away</li>
-            <li>Easy to wash and care for</li>
-          </ul>
-        </section>
-
-        <section class="detail-section">
-          <h3 class="detail-label">❌ Disadvantages</h3>
-          <ul id="detail-cons" class="detail-list">
-            <li>Wrinkles easily</li>
-            <li>Shrinks in high heat</li>
-            <li>Dries slowly compared to synthetics</li>
-            <li>Can fade over time</li>
-          </ul>
-        </section>
+      <div id="fabric-content">
+        <!-- formatting service will inject HTML here -->
       </div>
-
-      <section class="detail-section">
-        <h3 class="detail-label">🌍 Environmental Impact</h3>
-        <p id="detail-env" class="detail-text">
-          Conventional cotton farming uses large amounts of water and pesticides. However, organic cotton options exist that significantly reduce chemical use. Cotton is biodegradable, making it more eco-friendly at end-of-life compared to synthetic fabrics.
-        </p>
-      </section>
 
       <div class="detail-actions">
         <button class="btn btn-back" onclick="history.back()">← Back</button>
         <a href="home.html" class="btn btn-home-alt">Search another fabric</a>
+        <button class="btn btn-search" onclick="openEmailModal()">Share via Email</button>
+      </div>
+
+<!-- email modal -->
+<div id="email-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:white; border-radius:18px; padding:2rem; width:360px; display:flex; flex-direction:column; gap:1rem;">
+    <h3 style="margin:0; font-family:'DM Serif Display',serif;">Share Fabric Info</h3>
+    <p style="margin:0; font-size:0.9rem; color:#5a6a7a;">Enter the email address you want to send this to.</p>
+    <input type="email" id="recipient-email" class="keyword-input" placeholder="Enter email address..." />
+    <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <button class="btn btn-back" onclick="closeEmailModal()">Cancel</button>
+      <button class="btn btn-search" onclick="sendEmail()">Send</button>
+    </div>
+  </div>
+</div>
       </div>
     </div>
   </main>
 
   <script>
-    // Read fabric name from URL and update the title
-    const params = new URLSearchParams(window.location.search);
-    const fabric = params.get('fabric');
-    if (fabric) {
-      document.getElementById('fabric-name').textContent = fabric;
+    async function loadFabricDetail() {
+      const params = new URLSearchParams(window.location.search);
+      const fabric = params.get('fabric');
+
+      if (!fabric) return;
+
       document.title = 'FabricSense – ' + fabric;
+      document.getElementById('fabric-name').textContent = fabric.charAt(0).toUpperCase() + fabric.slice(1);
+
+      // step 1 — get data from database service
+      const dbResponse = await fetch('http://localhost:5003/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fabric: fabric })
+      });
+      const dbData = await dbResponse.json();
+
+      if (dbData.error) {
+        document.getElementById('fabric-content').innerHTML = `<p>${dbData.error}</p>`;
+        return;
+      }
+
+      // step 2 — send to formatting service
+      const formatResponse = await fetch('http://localhost:5004/format/long', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fabric: dbData.fabric,
+          long: dbData.long
+        })
+      });
+      const formatData = await formatResponse.json();
+
+      // step 3 — inject HTML into page
+      document.getElementById('fabric-content').innerHTML = formatData.html;
     }
+
+    loadFabricDetail();
+
+    function openEmailModal() {
+      const modal = document.getElementById('email-modal');
+      modal.style.display = 'flex';
+    }
+
+    function closeEmailModal() {
+      const modal = document.getElementById('email-modal');
+      modal.style.display = 'none';
+      document.getElementById('recipient-email').value = '';
+    }
+
+    async function sendEmail() {
+      const fabric = document.getElementById('fabric-name').textContent;
+      const content = document.getElementById('fabric-content').innerText;
+      const recipient = document.getElementById('recipient-email').value.trim();
+
+  if (!recipient) {
+    alert('Please enter an email address.');
+    return;
+  }
+
+  const response = await fetch('http://localhost:5005/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fabric_name: fabric,
+      fabric_content: content,
+      recipient_email: recipient
+    })
+  });
+
+  const data = await response.json();
+  if (data.success) {
+    closeEmailModal();
+    alert('Email sent!');
+  } else {
+    alert('Failed to send email.');
+  }
+}
   </script>
 </body>
 </html>

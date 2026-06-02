@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fabric Sense – Home</title>
+  <title>FabricSense – Home</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="home-page">
   <nav class="navbar">
-    <a href="index.html" class="nav-logo">Fabric Sense</a>
+    <a href="index.html" class="nav-logo">FabricSense</a>
   </nav>
 
   <main class="home-main">
@@ -26,7 +26,7 @@
         <label class="btn btn-upload" for="photo-upload">
           Choose Photo
           <input type="file" id="photo-upload" accept="image/*" hidden
-            onchange="window.location.href='info1.html'" />
+            onchange="handleUpload(this)" />
         </label>
       </div>
 
@@ -54,29 +54,50 @@
   </main>
 
   <script>
+    // photo upload handler
+    function handleUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        sessionStorage.setItem('uploadedImage', e.target.result);
+        window.location.href = 'info1.html';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // keyword search handler
     function goToSearch() {
       const val = document.getElementById('keyword-input').value.trim();
       if (val) {
-        // save to history
         const history = JSON.parse(localStorage.getItem('fabricHistory') || '[]');
-        if (!history.includes(val)) { history.unshift(val); localStorage.setItem('fabricHistory', JSON.stringify(history.slice(0,10))); }
+        if (!history.includes(val)) {
+          history.unshift(val);
+          localStorage.setItem('fabricHistory', JSON.stringify(history.slice(0, 10)));
+        }
         window.location.href = 'info2.html?fabric=' + encodeURIComponent(val);
       }
     }
-    document.getElementById('keyword-input').addEventListener('keydown', e => { if (e.key === 'Enter') goToSearch(); });
-    document.getElementById('keyword-input').addEventListener('focus', function() {this.dispatchEvent(new Event('input'));});
 
-    // populate data list with history
+    document.getElementById('keyword-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') goToSearch();
+    });
+
+    // datalist history
     function populateDatelist() {
       const history = JSON.parse(localStorage.getItem('fabricHistory') || '[]');
       const dl = document.getElementById('fabric-history');
       dl.innerHTML = '';
-      history.forEach(h => { const opt = document.createElement('option'); opt.value = h; dl.appendChild(opt); });
+      history.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h;
+        dl.appendChild(opt);
+      });
     }
 
     populateDatelist();
-
-document.getElementById('keyword-input').addEventListener('focus', populateDatelist);
+    document.getElementById('keyword-input').addEventListener('focus', populateDatelist);
   </script>
 </body>
 </html>

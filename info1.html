@@ -9,7 +9,7 @@
 <body class="info-page">
   <nav class="navbar">
     <a href="home.html" class="btn btn-home">← Home</a>
-    <span class="nav-logo">Fabric Sense</span>
+    <span class="nav-logo">FabricSense</span>
   </nav>
 
   <main class="info-main">
@@ -18,26 +18,102 @@
       <p class="info-sub">Click on a fabric name to learn more about it.</p>
     </div>
 
-    <div class="fabric-list">
-      <!-- Example fabrics that would be detected from a photo -->
-      <div class="fabric-row">
-        <a href="info2.html?fabric=Cotton" class="fabric-link">Cotton</a>
-        <span class="fabric-pct">60%</span>
-        <span class="fabric-brief">A natural, breathable, and versatile textile made from fibers surrounding cotton plant seeds.</span>
-      </div>
-      <div class="fabric-row">
-        <a href="info2.html?fabric=Polyester" class="fabric-link">Polyester</a>
-        <span class="fabric-pct">35%</span>
-        <span class="fabric-brief">A synthetic fiber known for durability, wrinkle resistance, and quick drying properties.</span>
-      </div>
-      <div class="fabric-row">
-        <a href="info2.html?fabric=Elastane" class="fabric-link">Elastane</a>
-        <span class="fabric-pct">5%</span>
-        <span class="fabric-brief">A synthetic fiber exceptional for its elasticity, also known as spandex or Lycra.</span>
-      </div>
+    <div id="fabric-list">
+      <p id="loading">Analyzing your label...</p>
     </div>
 
     <p class="info-note">ℹ️ Results shown above are based on the uploaded fabric label photo. Click any fabric name for a detailed breakdown.</p>
   </main>
+
+  <script>
+    async function loadFabricCards(fabrics) {
+      const container = document.getElementById('fabric-list');
+      container.innerHTML = '';
+
+      for (const fabric of fabrics) {
+        // step 2 — get data from database service
+        const dbResponse = await fetch('http://localhost:5003/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fabric: fabric })
+        });
+        const dbData = await dbResponse.json();
+
+        if (dbData.error) {
+          container.innerHTML += `<p>Could not find: ${fabric}</p>`;
+          continue;
+        }
+
+        // step 3 — send to formatting service
+        const formatResponse = await fetch('http://localhost:5004/format/short', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fabric: dbData.fabric,
+            short: dbData.short
+          })
+        });
+        const formatData = await formatResponse.json();
+
+        // step 4 — wrap in a clickable link to info2
+        const wrapper = document.createElement('a');
+        wrapper.href = `info2.html?fabric=${fabric}`;
+        wrapper.className = 'fabric-card-link';
+        wrapper.innerHTML = formatData.html;
+        container.appendChild(wrapper);
+      }
+    }
+
+const knownFabrics = ['cotton', 'linen', 'silk', 'polyester', 'nylon', 'elastane', 'acrylic'];
+
+async function analyzeImage() {
+  const fileData = sessionStorage.getItem('uploadedImage');
+
+  if (!fileData) {
+    document.getElementById('fabric-list').innerHTML = '<p>No image found. Please go back and upload a photo.</p>';
+    return;
+  }
+
+  const base64 = fileData.split(',')[1];
+  const mime = fileData.split(',')[0].split(':')[1].split(';')[0];
+  const binary = atob(base64);
+  const array = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    array[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([array], { type: mime });
+  const formData = new FormData();
+  formData.append('image', blob, 'label.png');
+
+  const ocrResponse = await fetch('http://localhost:5001/image-to-text', {
+    method: 'POST',
+    body: formData
+  });
+  const ocrData = await ocrResponse.json();
+
+  console.log('OCR result:', ocrData.fabrics);
+
+  // extract known fabric names from OCR lines
+  const fabricNames = [];
+  for (const line of ocrData.fabrics) {
+    for (const fabric of knownFabrics) {
+      if (line.toLowerCase().includes(fabric) && !fabricNames.includes(fabric)) {
+        fabricNames.push(fabric);
+      }
+    }
+  }
+
+  console.log('detected fabrics:', fabricNames);
+
+  if (fabricNames.length === 0) {
+    document.getElementById('fabric-list').innerHTML = '<p>No fabric text found in the image. Please try a clearer photo.</p>';
+    return;
+  }
+
+  await loadFabricCards(fabricNames);
+}
+
+analyzeImage();
+  </script>
 </body>
 </html>
